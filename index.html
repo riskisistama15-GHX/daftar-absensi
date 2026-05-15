@@ -53,9 +53,48 @@
         }
         
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Tampilan Form Auth */
+        #auth-container {
+            min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: #f8fafc; position: fixed; top: 0; left: 0; width: 100%; z-index: 1050;
+        }
+        .auth-card {
+            width: 100%; max-width: 400px; background: white; border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); padding: 30px;
+        }
     </style>
 </head>
 <body>
+
+<div id="auth-container" style="display: none;">
+    <div class="auth-card">
+        <h3 class="text-center mb-4 fw-bold text-primary"><i class="bi bi-shield-lock"></i> SISABSEN</h3>
+        <ul class="nav nav-pills nav-justified mb-3" id="authTab" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#login-tab">Login</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#register-tab">Daftar</button></li>
+        </ul>
+        <div class="tab-content">
+            <!-- LOGIN FORM -->
+            <div class="tab-pane fade show active" id="login-tab">
+                <form onsubmit="doLogin(event)">
+                    <div class="mb-3"><label>Email</label><input type="email" id="login-email" class="form-control" required></div>
+                    <div class="mb-3"><label>Password</label><input type="password" id="login-pass" class="form-control" required></div>
+                    <button type="submit" class="btn btn-primary w-100">Masuk</button>
+                </form>
+            </div>
+            <!-- REGISTER FORM -->
+            <div class="tab-pane fade" id="register-tab">
+                <form onsubmit="doRegister(event)">
+                    <div class="mb-3"><label>Nama Lengkap</label><input type="text" id="reg-nama" class="form-control" required></div>
+                    <div class="mb-3"><label>Email</label><input type="email" id="reg-email" class="form-control" required></div>
+                    <div class="mb-3"><label>Password</label><input type="password" id="reg-pass" class="form-control" required minlength="6"></div>
+                    <button type="submit" class="btn btn-success w-100">Daftar Akun</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 
 <div id="loader">
     <div class="spinner-border text-light" style="width: 3rem; height: 3rem;" role="status"></div>
@@ -79,11 +118,11 @@
         <a href="#" class="nav-link" onclick="nav('rekap')"><i class="bi bi-journal-text me-2"></i> Rekap Data</a>
         <a href="#" class="nav-link role-admin" onclick="nav('users')"><i class="bi bi-people-fill me-2"></i> Manajemen User</a>
         <hr class="text-secondary mx-3">
-        <a href="https://accounts.google.com/Logout" class="nav-link text-danger"><i class="bi bi-box-arrow-right me-2"></i> Keluar</a>
+        <a href="#" onclick="doLogout()" class="nav-link text-danger"><i class="bi bi-box-arrow-right me-2"></i> Keluar</a>
     </div>
 </nav>
 
-<main id="main-content">
+<main id="main-content" style="display: none;">
     <!-- Topbar -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <button class="btn btn-dark d-md-none" onclick="toggleSidebar()"><i class="bi bi-list"></i> Menu</button>
@@ -315,6 +354,10 @@
     // Utilitas Loading API
     async function apiCall(action, payload = {}) {
         document.getElementById('loader').style.display = 'flex';
+        
+        // Kirim email dari penyimpanan lokal ke backend sebagai sesi otentikasi
+        payload.authEmail = localStorage.getItem('userEmail');
+
         try {
             const response = await fetch(SCRIPT_URL, {
                 method: 'POST',
@@ -324,8 +367,8 @@
             const data = await response.json();
             
             if (data.status === 'denied') {
-                Swal.fire({icon: 'error', title: 'Akses Ditolak', text: data.message, allowOutsideClick: false}).then(()=>{
-                    // window.location.href = "https://accounts.google.com/Logout";
+                Swal.fire({icon: 'error', title: 'Sesi Berakhir', text: data.message, allowOutsideClick: false}).then(()=>{
+                    doLogout();
                 });
                 return null;
             }
@@ -344,19 +387,76 @@
         document.getElementById('absen-tgl').valueAsDate = new Date();
         document.getElementById('rekap-bulan').value = new Date().toISOString().slice(0, 7);
 
-        const auth = await apiCall('checkAuth');
-        if (auth && auth.status === 'success') {
-            APP_USER = auth.user;
-            document.getElementById('user-name').innerText = APP_USER.name;
-            document.getElementById('user-role').innerText = APP_USER.role;
-            document.getElementById('user-avatar').innerText = APP_USER.name.charAt(0).toUpperCase();
+        // Sembunyikan Navigasi & Konten sebelum divalidasi
+        document.getElementById('sidebar').style.display = 'none';
 
-            // Sembunyikan menu admin jika dia sekretaris
-            if (APP_USER.role !== 'ADMIN') {
-                document.querySelectorAll('.role-admin').forEach(el => el.style.display = 'none');
+        // Cek apakah user memiliki sesi lokal
+        const savedEmail = localStorage.getItem('userEmail');
+        
+        if (savedEmail) {
+            // Validasi sesi dengan server
+            const auth = await apiCall('checkAuth');
+            if (auth && auth.status === 'success') {
+                APP_USER = auth.user;
+                showMainApp();
             }
-            nav('dashboard');
+        } else {
+            // Tampilkan form login jika tidak ada sesi
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('auth-container').style.display = 'flex';
         }
+    }
+
+    function showMainApp() {
+        document.getElementById('auth-container').style.display = 'none';
+        document.getElementById('sidebar').style.display = 'block';
+        document.getElementById('main-content').style.display = 'block';
+
+        document.getElementById('user-name').innerText = APP_USER.name;
+        document.getElementById('user-role').innerText = APP_USER.role;
+        document.getElementById('user-avatar').innerText = APP_USER.name.charAt(0).toUpperCase();
+
+        if (APP_USER.role !== 'ADMIN') {
+            document.querySelectorAll('.role-admin').forEach(el => el.style.display = 'none');
+        }
+        nav('dashboard');
+    }
+
+    async function doLogin(e) {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value;
+        const pass = document.getElementById('login-pass').value;
+        
+        const res = await apiCall('login', { email: email, password: pass });
+        if (res) {
+            localStorage.setItem('userEmail', email); // Simpan sesi
+            APP_USER = res.user;
+            Swal.fire('Berhasil', res.message, 'success');
+            showMainApp();
+        }
+    }
+
+    async function doRegister(e) {
+        e.preventDefault();
+        const nama = document.getElementById('reg-nama').value;
+        const email = document.getElementById('reg-email').value;
+        const pass = document.getElementById('reg-pass').value;
+        
+        const res = await apiCall('register', { nama: nama, email: email, password: pass });
+        if (res) {
+            Swal.fire('Berhasil', res.message, 'success');
+            document.getElementById('reg-nama').value = '';
+            document.getElementById('reg-email').value = '';
+            document.getElementById('reg-pass').value = '';
+            // Pindahkan ke tab login secara otomatis
+            new bootstrap.Tab(document.querySelector('#authTab button[data-bs-target="#login-tab"]')).show();
+        }
+    }
+
+    function doLogout() {
+        localStorage.removeItem('userEmail');
+        APP_USER = null;
+        location.reload();
     }
 
     function nav(viewId) {
