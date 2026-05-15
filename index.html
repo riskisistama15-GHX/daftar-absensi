@@ -1,624 +1,650 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-bs-theme="light">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Terpadu</title>
+    <!-- Bootstrap 5 & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- DataTables -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-  <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1.0">
+    <style>
+        :root { --sidebar-w: 260px; --primary: #0d6efd; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bs-body-bg); overflow-x: hidden; }
+        
+        /* Layout Sidebar */
+        #sidebar {
+            width: var(--sidebar-w); height: 100vh; position: fixed;
+            background: #1e293b; color: #f8fafc; transition: 0.3s; z-index: 1040;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        #sidebar .brand { padding: 20px; font-size: 1.25rem; font-weight: bold; border-bottom: 1px solid #334155; }
+        #sidebar .nav-link { color: #cbd5e1; padding: 12px 20px; border-radius: 8px; margin: 4px 12px; transition: 0.2s; }
+        #sidebar .nav-link:hover, #sidebar .nav-link.active { background: var(--primary); color: #fff; }
+        
+        /* Layout Content */
+        #main-content { margin-left: var(--sidebar-w); padding: 20px; transition: 0.3s; min-height: 100vh; }
+        .view-section { display: none; animation: fadeIn 0.4s; }
+        .view-section.active { display: block; }
+        
+        /* Card Stats */
+        .stat-card { border-radius: 12px; border: none; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); transition: transform 0.2s;}
+        .stat-card:hover { transform: translateY(-3px); }
+        .stat-icon { font-size: 2.5rem; opacity: 0.8; }
+        
+        /* Loader Overlay */
+        #loader {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.6); z-index: 9999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; color: white;
+        }
 
-  <title>ABSENSI SEKOLAH</title>
-
-  <!-- Bootstrap -->
-  <link
-    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-    rel="stylesheet">
-
-  <!-- DataTables -->
-  <link
-    rel="stylesheet"
-    href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-
-  <!-- Font Awesome -->
-  <link
-    rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-  <style>
-
-    :root{
-      --bg:#f4f7fb;
-      --card:#ffffff;
-      --text:#111827;
-      --sidebar:#111827;
-      --sidebarText:#ffffff;
-    }
-
-    body.dark{
-      --bg:#0f172a;
-      --card:#1e293b;
-      --text:#f8fafc;
-      --sidebar:#020617;
-      --sidebarText:#ffffff;
-    }
-
-    body{
-      margin:0;
-      background:var(--bg);
-      color:var(--text);
-      font-family:Arial,sans-serif;
-      transition:.3s;
-    }
-
-    .sidebar{
-      width:260px;
-      height:100vh;
-      background:var(--sidebar);
-      color:var(--sidebarText);
-      position:fixed;
-      left:0;
-      top:0;
-      padding:20px;
-      overflow:auto;
-    }
-
-    .sidebar h2{
-      margin-bottom:30px;
-      font-weight:bold;
-    }
-
-    .sidebar button{
-      width:100%;
-      margin-bottom:10px;
-      border:none;
-      padding:12px;
-      border-radius:10px;
-      background:#1e293b;
-      color:white;
-      text-align:left;
-    }
-
-    .content{
-      margin-left:260px;
-      padding:30px;
-    }
-
-    .card-box{
-      background:var(--card);
-      border-radius:20px;
-      padding:20px;
-      margin-bottom:20px;
-      box-shadow:0 5px 20px rgba(0,0,0,.1);
-    }
-
-    .stats{
-      display:grid;
-      grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
-      gap:20px;
-    }
-
-    .stat-card{
-      padding:20px;
-      border-radius:20px;
-      color:white;
-    }
-
-    .bg-blue{
-      background:#2563eb;
-    }
-
-    .bg-green{
-      background:#16a34a;
-    }
-
-    .bg-yellow{
-      background:#ca8a04;
-    }
-
-    .bg-red{
-      background:#dc2626;
-    }
-
-    .bg-purple{
-      background:#9333ea;
-    }
-
-    table{
-      width:100%;
-    }
-
-    .topbar{
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      margin-bottom:20px;
-    }
-
-    @media(max-width:768px){
-
-      .sidebar{
-        width:100%;
-        height:auto;
-        position:relative;
-      }
-
-      .content{
-        margin-left:0;
-      }
-
-    }
-
-  </style>
-
+        /* Responsiveness */
+        @media (max-width: 768px) {
+            #sidebar { transform: translateX(-100%); }
+            #sidebar.show { transform: translateX(0); }
+            #main-content { margin-left: 0; }
+        }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
 </head>
 <body>
 
-<div class="sidebar">
-
-  <h2>
-    <i class="fa fa-school"></i>
-    ABSENSI
-  </h2>
-
-  <button onclick="showPage('dashboard')">
-    <i class="fa fa-chart-line"></i>
-    Dashboard
-  </button>
-
-  <button onclick="showPage('attendance')">
-    <i class="fa fa-calendar-check"></i>
-    Absensi
-  </button>
-
-  <button onclick="showPage('students')">
-    <i class="fa fa-users"></i>
-    Data Siswa
-  </button>
-
-  <button onclick="showPage('users')">
-    <i class="fa fa-user-shield"></i>
-    User
-  </button>
-
-  <button onclick="toggleTheme()">
-    <i class="fa fa-moon"></i>
-    Dark Mode
-  </button>
-
+<div id="loader">
+    <div class="spinner-border text-light" style="width: 3rem; height: 3rem;" role="status"></div>
+    <div class="mt-3 fw-bold" id="loader-text">Memuat Sistem...</div>
 </div>
 
-<div class="content">
+<nav id="sidebar">
+    <div class="brand d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-shield-check text-primary me-2"></i> SISABSEN</span>
+        <button class="btn btn-sm btn-outline-light d-md-none" onclick="toggleSidebar()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="user-info p-3 border-bottom border-secondary mb-3 text-center">
+        <div class="rounded-circle bg-primary text-white d-inline-flex justify-content-center align-items-center mb-2" style="width:50px; height:50px; font-size:24px" id="user-avatar">A</div>
+        <div id="user-name" class="fw-bold">Loading...</div>
+        <span class="badge bg-secondary" id="user-role">...</span>
+    </div>
+    <div class="nav flex-column">
+        <a href="#" class="nav-link active" onclick="nav('dashboard')"><i class="bi bi-grid-1x2-fill me-2"></i> Dashboard</a>
+        <a href="#" class="nav-link role-admin" onclick="nav('siswa')"><i class="bi bi-person-lines-fill me-2"></i> Data Siswa</a>
+        <a href="#" class="nav-link" onclick="nav('absen')"><i class="bi bi-calendar2-check-fill me-2"></i> Input Absensi</a>
+        <a href="#" class="nav-link" onclick="nav('rekap')"><i class="bi bi-journal-text me-2"></i> Rekap Data</a>
+        <a href="#" class="nav-link role-admin" onclick="nav('users')"><i class="bi bi-people-fill me-2"></i> Manajemen User</a>
+        <hr class="text-secondary mx-3">
+        <a href="https://accounts.google.com/Logout" class="nav-link text-danger"><i class="bi bi-box-arrow-right me-2"></i> Keluar</a>
+    </div>
+</nav>
 
-  <div class="topbar">
-
-    <h3>
-      Dashboard Absensi Sekolah
-    </h3>
-
-    <div>
-      <span id="userInfo"></span>
+<main id="main-content">
+    <!-- Topbar -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <button class="btn btn-dark d-md-none" onclick="toggleSidebar()"><i class="bi bi-list"></i> Menu</button>
+        <h4 class="m-0 d-none d-md-block" id="page-title">Dashboard Utama</h4>
+        <button class="btn btn-outline-secondary" onclick="toggleTheme()"><i class="bi bi-moon-stars" id="theme-icon"></i> Ganti Tema</button>
     </div>
 
-  </div>
-
-  <!-- DASHBOARD -->
-  <div id="dashboardPage">
-
-    <div class="stats">
-
-      <div class="stat-card bg-blue">
-        <h5>Total Siswa</h5>
-        <h2 id="totalSiswa">0</h2>
-      </div>
-
-      <div class="stat-card bg-green">
-        <h5>Hadir</h5>
-        <h2 id="totalHadir">0</h2>
-      </div>
-
-      <div class="stat-card bg-yellow">
-        <h5>Izin</h5>
-        <h2 id="totalIzin">0</h2>
-      </div>
-
-      <div class="stat-card bg-purple">
-        <h5>Sakit</h5>
-        <h2 id="totalSakit">0</h2>
-      </div>
-
-      <div class="stat-card bg-red">
-        <h5>Alpha</h5>
-        <h2 id="totalAlpha">0</h2>
-      </div>
-
-    </div>
-
-    <div class="card-box mt-4">
-
-      <h4>Rekap Hari Ini</h4>
-
-      <table
-        id="attendanceTable"
-        class="display">
-
-        <thead>
-          <tr>
-            <th>Kelas</th>
-            <th>Nama</th>
-            <th>Status</th>
-            <th>Keterangan</th>
-          </tr>
-        </thead>
-
-        <tbody></tbody>
-
-      </table>
-
-    </div>
-
-  </div>
-
-  <!-- ABSENSI -->
-  <div
-    id="attendancePage"
-    style="display:none;">
-
-    <div class="card-box">
-
-      <h4>Input Absensi</h4>
-
-      <div class="row">
-
-        <div class="col-md-4">
-
-          <label>Kelas</label>
-
-          <select
-            id="kelas"
-            class="form-select">
-
-            <option>X PPPLG</option>
-            <option>X AKL</option>
-            <option>X MPLB1</option>
-            <option>X MPLB2</option>
-            <option>XI RPL</option>
-            <option>XI AKL</option>
-            <option>XI MP 1</option>
-            <option>XI MP 2</option>
-            <option>XII RPL</option>
-            <option>XII AKL</option>
-            <option>XII MP 1</option>
-            <option>XII MP 2</option>
-
-          </select>
-
+    <!-- VIEW: DASHBOARD -->
+    <div id="view-dashboard" class="view-section active">
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="card stat-card bg-primary text-white p-3 h-100">
+                    <div class="d-flex justify-content-between">
+                        <div><h6 class="opacity-75">Hadir Hari Ini</h6><h2 id="stat-hadir">0</h2></div>
+                        <i class="bi bi-person-check stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card stat-card bg-warning text-dark p-3 h-100">
+                    <div class="d-flex justify-content-between">
+                        <div><h6 class="opacity-75">Izin/Sakit</h6><h2 id="stat-izin">0</h2></div>
+                        <i class="bi bi-bandaid stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card stat-card bg-danger text-white p-3 h-100">
+                    <div class="d-flex justify-content-between">
+                        <div><h6 class="opacity-75">Alpha</h6><h2 id="stat-alpha">0</h2></div>
+                        <i class="bi bi-person-x stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card stat-card bg-success text-white p-3 h-100">
+                    <div class="d-flex justify-content-between">
+                        <div><h6 class="opacity-75">Total Siswa</h6><h2 id="stat-total">0</h2></div>
+                        <i class="bi bi-people stat-icon"></i>
+                    </div>
+                </div>
+            </div>
         </div>
-
-        <div class="col-md-4">
-
-          <label>Nama Siswa</label>
-
-          <input
-            type="text"
-            id="nama"
-            class="form-control">
-
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <h5 class="card-title mb-3">Grafik Kehadiran Per Kelas</h5>
+                <canvas id="absenChart" height="100"></canvas>
+            </div>
         </div>
-
-        <div class="col-md-4">
-
-          <label>Status</label>
-
-          <select
-            id="status"
-            class="form-select">
-
-            <option>HADIR</option>
-            <option>SAKIT</option>
-            <option>IZIN</option>
-            <option>ALPHA</option>
-
-          </select>
-
-        </div>
-
-      </div>
-
-      <div class="mt-3">
-
-        <label>Keterangan</label>
-
-        <textarea
-          id="keterangan"
-          class="form-control"></textarea>
-
-      </div>
-
-      <div class="mt-3">
-
-        <label>Upload Surat</label>
-
-        <input
-          type="file"
-          id="surat"
-          class="form-control">
-
-      </div>
-
-      <button
-        onclick="saveAttendance()"
-        class="btn btn-primary mt-4">
-
-        Simpan Absensi
-
-      </button>
-
     </div>
 
-  </div>
+    <!-- VIEW: DATA SISWA -->
+    <div id="view-siswa" class="view-section">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h5 class="m-0">Database Siswa</h5>
+                <button class="btn btn-primary btn-sm" onclick="showModalSiswa()"><i class="bi bi-plus"></i> Tambah Siswa</button>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <select class="form-select" id="filter-kelas-siswa" onchange="loadStudents()">
+                            <option value="">Semua Kelas</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle" id="table-siswa">
+                        <thead class="table-light"><tr><th>Kelas</th><th>Nama Siswa</th><th>Aksi</th></tr></thead>
+                        <tbody id="tbody-siswa"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
 
+    <!-- VIEW: INPUT ABSENSI -->
+    <div id="view-absen" class="view-section">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <form id="form-filter-absen" class="row g-3 mb-4" onsubmit="loadAbsensiForm(event)">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Pilih Kelas</label>
+                        <select class="form-select" id="absen-kelas" required></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Tanggal Absensi</label>
+                        <input type="date" class="form-control" id="absen-tgl" required>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i> Tampilkan Form</button>
+                    </div>
+                </form>
+
+                <div id="absen-area" class="d-none">
+                    <div class="alert alert-info">Isi absensi untuk kelas <b id="lbl-absen-kelas"></b> tanggal <b id="lbl-absen-tgl"></b></div>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-bordered align-middle text-center">
+                            <thead class="table-light">
+                                <tr>
+                                    <th rowspan="2">Nama Siswa</th>
+                                    <th colspan="4">Status Kehadiran</th>
+                                    <th rowspan="2">Keterangan</th>
+                                    <th rowspan="2">Upload Surat (Sakit/Izin)</th>
+                                </tr>
+                                <tr>
+                                    <th class="text-success">H</th>
+                                    <th class="text-warning">S</th>
+                                    <th class="text-info">I</th>
+                                    <th class="text-danger">A</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-form-absen"></tbody>
+                        </table>
+                    </div>
+                    <button class="btn btn-success w-100 py-2 fs-5" onclick="submitAbsensi()"><i class="bi bi-send-check"></i> Simpan Data Absensi</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW: REKAP DATA -->
+    <div id="view-rekap" class="view-section">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <select class="form-select" id="rekap-kelas"></select>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="month" class="form-control" id="rekap-bulan">
+                    </div>
+                    <div class="col-md-4 d-flex gap-2">
+                        <button class="btn btn-primary" onclick="loadRekap()"><i class="bi bi-funnel"></i> Filter</button>
+                        <button class="btn btn-success" onclick="exportData()"><i class="bi bi-download"></i> Export Excel/PDF</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped w-100" id="table-rekap">
+                        <thead class="table-dark">
+                            <tr><th>Tanggal</th><th>Nama</th><th>Status</th><th>Keterangan</th><th>Surat</th><th>Admin</th></tr>
+                        </thead>
+                        <tbody id="tbody-rekap"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW: MANAJEMEN USER -->
+    <div id="view-users" class="view-section">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h5 class="m-0">Manajemen Akses</h5>
+                <button class="btn btn-primary btn-sm" onclick="showModalUser()"><i class="bi bi-person-plus"></i> Tambah Akses</button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table align-middle" id="table-users">
+                        <thead><tr><th>Email</th><th>Nama</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead>
+                        <tbody id="tbody-users"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- MODAL SISWA -->
+<div class="modal fade" id="modalSiswa" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Form Siswa</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <form id="form-siswa">
+                    <input type="hidden" id="siswa-id">
+                    <div class="mb-3">
+                        <label>Kelas</label>
+                        <select class="form-select" id="siswa-kelas" required></select>
+                    </div>
+                    <div class="mb-3"><label>Nama Lengkap</label><input type="text" class="form-control" id="siswa-nama" required></div>
+                </form>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary" onclick="saveSiswa()">Simpan</button></div>
+        </div>
+    </div>
 </div>
 
-<!-- JQuery -->
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<!-- MODAL USER -->
+<div class="modal fade" id="modalUser" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Form User Akses</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <form id="form-user">
+                    <div class="mb-3"><label>Akun Email Google</label><input type="email" class="form-control" id="user-email" required></div>
+                    <div class="mb-3"><label>Nama Petugas</label><input type="text" class="form-control" id="user-nama" required></div>
+                    <div class="mb-3">
+                        <label>Role</label>
+                        <select class="form-select" id="user-role-sel"><option>ADMIN</option><option>SEKRETARIS</option></select>
+                    </div>
+                    <div class="mb-3">
+                        <label>Status</label>
+                        <select class="form-select" id="user-status-sel"><option>ACTIVE</option><option>DISABLED</option></select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary" onclick="saveUser()">Simpan</button></div>
+        </div>
+    </div>
+</div>
 
-<!-- Bootstrap -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-<!-- DataTables -->
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
+    // ====================================================================
+    // GANTI URL DI BAWAH INI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA!
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzag7VIsLVWZPzikocPSqZPZe2rDCblRnffIH2BNTOIEeTFvoFyLmCOyc22HfXIn-IHvg/exec'; 
+    // ====================================================================
+    
+    const CLASSES = ["X PPPLG", "X AKL", "X MPLB1", "X MPLB2", "XI RPL", "XI AKL", "XI MP 1", "XI MP 2", "XII RPL", "XII AKL", "XII MP 1", "XII MP 2"];
+    let APP_USER = null;
+    let CHART_INSTANCE = null;
+    let DT_REKAP = null;
 
-const API_URL =
-'PASTE_WEBAPP_URL_DISINI';
-
-
-/*
-  THEME
-*/
-function toggleTheme(){
-
-  document.body.classList.toggle('dark');
-
-}
-
-
-/*
-  NAVIGATION
-*/
-function showPage(page){
-
-  document
-    .getElementById('dashboardPage')
-    .style.display='none';
-
-  document
-    .getElementById('attendancePage')
-    .style.display='none';
-
-  if(page==='dashboard'){
-
-    document
-      .getElementById('dashboardPage')
-      .style.display='block';
-
-  }
-
-  if(page==='attendance'){
-
-    document
-      .getElementById('attendancePage')
-      .style.display='block';
-
-  }
-
-}
-
-
-/*
-  API REQUEST
-*/
-async function api(action,payload={}){
-
-  const response =
-    await fetch(API_URL,{
-
-      method:'POST',
-
-      body:JSON.stringify({
-        action,
-        payload
-      })
-
-    });
-
-  return await response.json();
-
-}
-
-
-/*
-  LOGIN
-*/
-async function checkLogin(){
-
-  const result =
-    await api('login');
-
-  if(!result.status){
-
-    alert(result.message);
-    return;
-
-  }
-
-  document
-    .getElementById('userInfo')
-    .innerHTML=
-      result.nama+
-      ' ('+
-      result.role+
-      ')';
-
-}
-
-
-/*
-  DASHBOARD
-*/
-async function loadDashboard(){
-
-  const result =
-    await api('getDashboardStats');
-
-  if(result.status){
-
-    document
-      .getElementById('totalSiswa')
-      .innerText=
-        result.data.totalSiswa;
-
-    document
-      .getElementById('totalHadir')
-      .innerText=
-        result.data.totalHadir;
-
-    document
-      .getElementById('totalSakit')
-      .innerText=
-        result.data.totalSakit;
-
-    document
-      .getElementById('totalIzin')
-      .innerText=
-        result.data.totalIzin;
-
-    document
-      .getElementById('totalAlpha')
-      .innerText=
-        result.data.totalAlpha;
-
-  }
-
-}
-
-
-/*
-  SAVE ABSENSI
-*/
-async function saveAttendance(){
-
-  const kelas =
-    document
-      .getElementById('kelas')
-      .value;
-
-  const nama =
-    document
-      .getElementById('nama')
-      .value;
-
-  const status =
-    document
-      .getElementById('status')
-      .value;
-
-  const keterangan =
-    document
-      .getElementById('keterangan')
-      .value;
-
-  let linkSurat='';
-
-  /*
-    UPLOAD FILE
-  */
-  const file =
-    document
-      .getElementById('surat')
-      .files[0];
-
-  if(file){
-
-    const base64 =
-      await toBase64(file);
-
-    const upload =
-      await api(
-        'uploadLetter',
-        {
-          kelas,
-          filename:file.name,
-          base64:base64.split(',')[1]
+    // Utilitas Loading API
+    async function apiCall(action, payload = {}) {
+        document.getElementById('loader').style.display = 'flex';
+        try {
+            const response = await fetch(SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: action, ...payload })
+            });
+            const data = await response.json();
+            
+            if (data.status === 'denied') {
+                Swal.fire({icon: 'error', title: 'Akses Ditolak', text: data.message, allowOutsideClick: false}).then(()=>{
+                    // window.location.href = "https://accounts.google.com/Logout";
+                });
+                return null;
+            }
+            if (data.status === 'error') throw new Error(data.message);
+            return data;
+        } catch (error) {
+            Swal.fire('Error sistem', error.message || 'Terjadi kesalahan jaringan', 'error');
+            return null;
+        } finally {
+            document.getElementById('loader').style.display = 'none';
         }
-      );
-
-    if(upload.status){
-
-      linkSurat =
-        upload.url;
-
     }
 
-  }
+    async function initApp() {
+        populateClassDropdowns();
+        document.getElementById('absen-tgl').valueAsDate = new Date();
+        document.getElementById('rekap-bulan').value = new Date().toISOString().slice(0, 7);
 
-  /*
-    SAVE DATA
-  */
-  const result =
-    await api(
-      'saveAttendance',
-      {
-        kelas,
-        tanggal:new Date(),
-        students:[
-          {
-            nama,
-            status,
-            keterangan,
-            linkSurat
-          }
-        ]
-      }
-    );
+        const auth = await apiCall('checkAuth');
+        if (auth && auth.status === 'success') {
+            APP_USER = auth.user;
+            document.getElementById('user-name').innerText = APP_USER.name;
+            document.getElementById('user-role').innerText = APP_USER.role;
+            document.getElementById('user-avatar').innerText = APP_USER.name.charAt(0).toUpperCase();
 
-  alert(result.message);
+            // Sembunyikan menu admin jika dia sekretaris
+            if (APP_USER.role !== 'ADMIN') {
+                document.querySelectorAll('.role-admin').forEach(el => el.style.display = 'none');
+            }
+            nav('dashboard');
+        }
+    }
 
-}
+    function nav(viewId) {
+        document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        document.getElementById('view-' + viewId).classList.add('active');
+        event.currentTarget?.classList.add('active');
+        
+        const titles = { dashboard: "Dashboard", siswa: "Data Siswa", absen: "Input Absensi", rekap: "Rekapitulasi Data", users: "Manajemen Pengguna" };
+        document.getElementById('page-title').innerText = titles[viewId];
+        
+        if(window.innerWidth < 768) toggleSidebar();
 
+        // Load Data spesifik
+        if (viewId === 'dashboard') loadDashboard();
+        if (viewId === 'siswa' && APP_USER.role === 'ADMIN') loadStudents();
+        if (viewId === 'users' && APP_USER.role === 'ADMIN') loadUsers();
+        if (viewId === 'rekap') { if(!DT_REKAP) initDataTable(); loadRekap(); }
+    }
 
-/*
-  FILE TO BASE64
-*/
-function toBase64(file){
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('show'); }
+    
+    function toggleTheme() {
+        const body = document.documentElement;
+        const isDark = body.getAttribute('data-bs-theme') === 'dark';
+        body.setAttribute('data-bs-theme', isDark ? 'light' : 'dark');
+        document.getElementById('theme-icon').className = isDark ? 'bi bi-moon-stars' : 'bi bi-brightness-high';
+    }
 
-  return new Promise((resolve,reject)=>{
+    function populateClassDropdowns() {
+        const opts = CLASSES.map(c => `<option value="${c}">${c}</option>`).join('');
+        ['siswa-kelas', 'absen-kelas', 'rekap-kelas'].forEach(id => {
+            if(document.getElementById(id)) document.getElementById(id).innerHTML = opts;
+        });
+        document.getElementById('filter-kelas-siswa').innerHTML += opts;
+    }
 
-    const reader =
-      new FileReader();
+    async function loadDashboard() {
+        const res = await apiCall('getDashboardStats');
+        if (!res) return;
 
-    reader.readAsDataURL(file);
+        const d = res.data;
+        document.getElementById('stat-total').innerText = d.totalSiswa;
+        document.getElementById('stat-hadir').innerText = d.hadir;
+        document.getElementById('stat-izin').innerText = d.sakit + d.izin;
+        document.getElementById('stat-alpha').innerText = d.alpha;
 
-    reader.onload=()=>{
-      resolve(reader.result);
-    };
+        // Render Chart
+        const ctx = document.getElementById('absenChart').getContext('2d');
+        const labels = CLASSES;
+        const datasets = [
+            { label: 'Hadir', data: CLASSES.map(c => d.classes[c].hadir), backgroundColor: '#198754' },
+            { label: 'Sakit/Izin', data: CLASSES.map(c => d.classes[c].sakit + d.classes[c].izin), backgroundColor: '#ffc107' },
+            { label: 'Alpha', data: CLASSES.map(c => d.classes[c].alpha), backgroundColor: '#dc3545' }
+        ];
 
-    reader.onerror=error=>{
-      reject(error);
-    };
+        if (CHART_INSTANCE) CHART_INSTANCE.destroy();
+        CHART_INSTANCE = new Chart(ctx, {
+            type: 'bar',
+            data: { labels, datasets },
+            options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true } } }
+        });
+    }
 
-  });
+    let currentStudents = [];
+    async function loadStudents() {
+        const kls = document.getElementById('filter-kelas-siswa').value;
+        const res = await apiCall('getStudents', { kelas: kls });
+        if(res) {
+            currentStudents = res.data;
+            const tb = document.getElementById('tbody-siswa');
+            tb.innerHTML = '';
+            res.data.forEach((s) => {
+                tb.innerHTML += `<tr>
+                    <td><span class="badge bg-secondary">${s.kelas}</span></td>
+                    <td>${s.nama}</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" onclick="editSiswa('${s.id}')"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-danger" onclick="hapusSiswa('${s.id}')"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>`;
+            });
+        }
+    }
 
-}
+    const modalSiswa = new bootstrap.Modal(document.getElementById('modalSiswa'));
+    function showModalSiswa() { document.getElementById('form-siswa').reset(); document.getElementById('siswa-id').value=''; modalSiswa.show(); }
+    
+    function editSiswa(id) {
+        const s = currentStudents.find(x => x.id === id);
+        if(s) {
+            document.getElementById('siswa-id').value = s.id;
+            document.getElementById('siswa-kelas').value = s.kelas;
+            document.getElementById('siswa-nama').value = s.nama;
+            modalSiswa.show();
+        }
+    }
 
+    async function saveSiswa() {
+        const id = document.getElementById('siswa-id').value;
+        const data = { id: id, kelas: document.getElementById('siswa-kelas').value, nama: document.getElementById('siswa-nama').value };
+        const res = await apiCall('saveStudent', {data});
+        if(res) { Swal.fire('Sukses', res.message, 'success'); modalSiswa.hide(); loadStudents(); }
+    }
 
-/*
-  INIT
-*/
-checkLogin();
-loadDashboard();
+    async function hapusSiswa(id) {
+        if(confirm("Hapus siswa ini?")) {
+            const res = await apiCall('deleteStudent', {id});
+            if(res) { Swal.fire('Terhapus', res.message, 'success'); loadStudents(); }
+        }
+    }
 
+    async function loadAbsensiForm(e) {
+        e.preventDefault();
+        const kelas = document.getElementById('absen-kelas').value;
+        const tgl = document.getElementById('absen-tgl').value;
+        
+        document.getElementById('lbl-absen-kelas').innerText = kelas;
+        document.getElementById('lbl-absen-tgl').innerText = tgl;
+
+        const res = await apiCall('getStudents', {kelas});
+        if(res && res.data.length > 0) {
+            document.getElementById('absen-area').classList.remove('d-none');
+            const tb = document.getElementById('tbody-form-absen');
+            tb.innerHTML = '';
+            
+            res.data.forEach((s, idx) => {
+                tb.innerHTML += `
+                <tr data-nama="${s.nama}">
+                    <td class="text-start fw-bold">${s.nama}</td>
+                    <td><input type="radio" class="form-check-input absen-radio" name="st_${idx}" value="HADIR" checked onchange="toggleSurat(${idx})"></td>
+                    <td><input type="radio" class="form-check-input absen-radio" name="st_${idx}" value="SAKIT" onchange="toggleSurat(${idx})"></td>
+                    <td><input type="radio" class="form-check-input absen-radio" name="st_${idx}" value="IZIN" onchange="toggleSurat(${idx})"></td>
+                    <td><input type="radio" class="form-check-input absen-radio" name="st_${idx}" value="ALPHA" onchange="toggleSurat(${idx})"></td>
+                    <td><input type="text" class="form-control form-control-sm absen-ket" placeholder="Alasan..."></td>
+                    <td><input type="file" class="form-control form-control-sm absen-file" id="file_${idx}" disabled accept="image/*,.pdf"></td>
+                </tr>`;
+            });
+        } else {
+            Swal.fire('Info', 'Tidak ada data siswa di kelas ini.', 'warning');
+            document.getElementById('absen-area').classList.add('d-none');
+        }
+    }
+
+    function toggleSurat(idx) {
+        const status = document.querySelector(`input[name="st_${idx}"]:checked`).value;
+        const fileInput = document.getElementById(`file_${idx}`);
+        fileInput.disabled = (status === 'HADIR' || status === 'ALPHA');
+        if(fileInput.disabled) fileInput.value = '';
+    }
+
+    // Konversi file ke base64 untuk dikirim via JSON
+    const toBase64 = file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = error => reject(error);
+    });
+
+    async function submitAbsensi() {
+        const kelas = document.getElementById('absen-kelas').value;
+        const tgl = document.getElementById('absen-tgl').value;
+        const rows = document.querySelectorAll('#tbody-form-absen tr');
+        let records = [];
+
+        document.getElementById('loader-text').innerText = "Menyimpan data dan mengupload file...";
+        document.getElementById('loader').style.display = 'flex';
+
+        try {
+            for (let i = 0; i < rows.length; i++) {
+                const r = rows[i];
+                const fileInput = r.querySelector('.absen-file');
+                let fileData = null;
+                
+                if (fileInput.files.length > 0) {
+                    const file = fileInput.files[0];
+                    if (file.size > 3000000) throw new Error("Maksimal ukuran file 3MB per siswa!"); // Limit 3MB agar aman di Apps Script
+                    fileData = {
+                        name: file.name,
+                        mimeType: file.type,
+                        base64: await toBase64(file)
+                    };
+                }
+
+                records.push({
+                    nama: r.getAttribute('data-nama'),
+                    status: r.querySelector('.absen-radio:checked').value,
+                    keterangan: r.querySelector('.absen-ket').value,
+                    fileData: fileData
+                });
+            }
+
+            const res = await apiCall('saveAttendance', { data: { kelas, tanggal: tgl, records } });
+            if (res) {
+                Swal.fire('Berhasil!', res.message, 'success');
+                document.getElementById('absen-area').classList.add('d-none');
+            }
+        } catch(e) {
+            Swal.fire('Error', e.message, 'error');
+        } finally {
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('loader-text').innerText = "Memuat Sistem...";
+        }
+    }
+
+    function initDataTable() {
+        DT_REKAP = $('#table-rekap').DataTable({
+            language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/id.json' },
+            order: [[0, "desc"]]
+        });
+    }
+
+    async function loadRekap() {
+        const kelas = document.getElementById('rekap-kelas').value;
+        const bln = document.getElementById('rekap-bulan').value;
+        
+        const res = await apiCall('getAttendance', { kelas, tanggalBulan: bln });
+        if(res && DT_REKAP) {
+            DT_REKAP.clear();
+            res.data.forEach(r => {
+                let badge = r.status==='HADIR'?'success': r.status==='SAKIT'?'warning': r.status==='IZIN'?'info':'danger';
+                let btnFile = r.surat && r.surat !== "Upload Gagal" ? `<a href="${r.surat}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> Lihat</a>` : '-';
+                DT_REKAP.row.add([
+                    r.tanggal, r.nama, 
+                    `<span class="badge bg-${badge}">${r.status}</span>`, 
+                    r.keterangan, btnFile, r.diinput
+                ]);
+            });
+            DT_REKAP.draw();
+        }
+    }
+
+    async function exportData() {
+        const kelas = document.getElementById('rekap-kelas').value;
+        const res = await apiCall('exportData', {kelas});
+        if(res) {
+            Swal.fire({
+                title: 'Export Data',
+                html: `
+                    <a href="${res.excelUrl}" target="_blank" class="btn btn-success mb-2 w-100"><i class="bi bi-file-earmark-excel"></i> Download Excel</a>
+                    <a href="${res.pdfUrl}" target="_blank" class="btn btn-danger w-100"><i class="bi bi-file-earmark-pdf"></i> Download PDF</a>
+                `,
+                showConfirmButton: false, showCloseButton: true
+            });
+        }
+    }
+
+    async function loadUsers() {
+        const res = await apiCall('getUsers');
+        if (res) {
+            const tb = document.getElementById('tbody-users');
+            tb.innerHTML = '';
+            res.data.forEach(u => {
+                tb.innerHTML += `<tr>
+                    <td>${u.email}</td><td>${u.nama}</td>
+                    <td><span class="badge bg-dark">${u.role}</span></td>
+                    <td><span class="badge bg-${u.status==='ACTIVE'?'success':'danger'}">${u.status}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-danger" onclick="hapusUser('${u.email}')" ${u.email===APP_USER.email?'disabled':''}><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>`;
+            });
+        }
+    }
+
+    const modalUser = new bootstrap.Modal(document.getElementById('modalUser'));
+    function showModalUser() { document.getElementById('form-user').reset(); document.getElementById('user-email').readOnly = false; modalUser.show(); }
+
+    async function saveUser() {
+        const data = {
+            email: document.getElementById('user-email').value,
+            nama: document.getElementById('user-nama').value,
+            role: document.getElementById('user-role-sel').value,
+            status: document.getElementById('user-status-sel').value
+        };
+        const res = await apiCall('saveUser', {data});
+        if(res) { Swal.fire('Sukses', res.message, 'success'); modalUser.hide(); loadUsers(); }
+    }
+
+    async function hapusUser(email) {
+        if(confirm("Cabut akses user ini?")) {
+            const res = await apiCall('deleteUser', {email});
+            if(res) { Swal.fire('Berhasil', res.message, 'success'); loadUsers(); }
+        }
+    }
+
+    // Jalankan aplikasi setelah DOM siap
+    window.onload = initApp;
 </script>
-
 </body>
 </html>
